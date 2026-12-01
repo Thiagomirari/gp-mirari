@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+import * as core from "../assets/saas-core.mjs";
+
+const source=(await readFile(new URL("../assets/saas-extension.js",import.meta.url),"utf8")).replace(/\r\n/g,"\n");
+const editor=source.match(/  function proposalPaymentOptions\(proposal\) \{[\s\S]*?\n  \}\n  function installmentOptions/);
+const payment=source.match(/  function paymentConditions\(totalCents, options\) \{[^\n]+\}/);
+assert.ok(editor && payment,"funcoes de condicoes de pagamento devem existir");
+const context={core:()=>core,state:{commercialSettings:{cardRates:{},storeRates:{}}}};
+vm.createContext(context);
+vm.runInContext(editor[0].replace(/\n  function installmentOptions$/,"")+"\n"+payment[0],context);
+const choose=(rows)=>Array.from(context.paymentConditions(100000,rows),x=>x.type);
+assert.ok(choose([]).includes("cash"),"proposta antiga deve manter a vista");
+assert.ok(!choose([{type:"cash",enabled:false},{type:"card",enabled:true,installments:2}]).includes("cash"),"a vista desmarcado nao pode aparecer");
+assert.deepEqual(choose([{type:"cash",enabled:true}]),["cash"],"a vista selecionado aparece uma unica vez");
+assert.deepEqual(choose([{type:"cash",enabled:false}]),[],"nenhuma condicao selecionada deve permanecer vazia");
+assert.equal(context.proposalPaymentOptions({paymentOptions:[]}).find(x=>x.type==="cash").enabled,true);
+assert.equal(context.proposalPaymentOptions({paymentOptions:[{type:"cash",enabled:false}]}).find(x=>x.type==="cash").enabled,false);
+assert.match(source,/presentation\?\.paymentOptions\|\|paymentConditions\(totals\.totalCents,proposal\.paymentOptions\|\|\[\]\)/,"PDF deve usar as condicoes selecionadas");
+console.log("proposal-cash-selection: ok");

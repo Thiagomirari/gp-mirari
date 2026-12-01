@@ -304,6 +304,7 @@
   }
   function proposalPaymentOptions(proposal) {
     const defaults=[
+      {type:"cash",enabled:true,installments:1,entryPercent:0},
       {type:"card",enabled:true,installments:12,entryPercent:0},
       {type:"store_financed",enabled:true,installments:12,entryMode:"percent",entryPercent:30,entryCents:0},
       {type:"cash_entry",enabled:false,installments:3,entryMode:"percent",entryPercent:65,entryCents:0}
@@ -373,7 +374,7 @@
     return `${option.installments}x de <strong>${core().money(option.installmentCents)}</strong> <span>Total ${core().money(option.totalCents)}</span>`;
   }
   function paymentDiscount(option, highestCents) { const highest=Math.max(0,Number(highestCents)||0); if(!highest||option.totalCents>=highest)return ""; const percent=(highest-option.totalCents)*100/highest; return `<em>${percent.toLocaleString("pt-BR",{maximumFractionDigits:2})}%</em>`; }
-  function paymentConditions(totalCents, options) { const settings=state.commercialSettings; const cardRates={...(settings.cardRates||{}),fixed:settings.cardFixedRate}; const selected=core().calculatePaymentOptions(totalCents,options||[],cardRates,settings.storeRates).filter((option)=>option.type!=="pix"); const cash=core().calculatePaymentOption(totalCents,{type:"cash"},cardRates,settings.storeRates); return [cash,...selected].sort((a,b)=>b.totalCents-a.totalCents); }
+  function paymentConditions(totalCents, options) { const settings=state.commercialSettings; const cardRates={...(settings.cardRates||{}),fixed:settings.cardFixedRate}; const configured=Array.isArray(options)?options:[]; const withLegacyCash=configured.some(option=>option?.type==="cash")?configured:[{type:"cash",enabled:true},...configured]; return core().calculatePaymentOptions(totalCents,withLegacyCash,cardRates,settings.storeRates).filter((option)=>option.type!=="pix").sort((a,b)=>b.totalCents-a.totalCents); }
   function pricedItemsForCondition(items, baseTotalCents, conditionTotalCents) {
     const base=Math.max(0,Number(baseTotalCents)||0); const target=Math.max(0,Number(conditionTotalCents)||0); let allocated=0;
     return (items||[]).map((item,index,source)=>{

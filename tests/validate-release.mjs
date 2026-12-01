@@ -21,7 +21,7 @@ assert.ok(
 );
 assert.match(index, /saas-core\.js/);
 assert.match(index, /saas-extension\.js/);
-assert.match(index, /saas-extension\.js\?v=20261201-crm-cadastro/);
+assert.match(index, /saas-extension\.js\?v=20261201-cash-opcional/);
 assert.match(index, /saas-theme\.css\?v=20261201-crm-cadastro/);
 assert.match(index, /saas-core\.js\?v=20260831-composition-quantity/);
 assert.match(index, /reports-v4\.js\?v=20260819-secure-report-share/);
