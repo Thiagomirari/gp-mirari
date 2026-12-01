@@ -21,8 +21,8 @@ assert.ok(
 );
 assert.match(index, /saas-core\.js/);
 assert.match(index, /saas-extension\.js/);
-assert.match(index, /saas-extension\.js\?v=20260831-proposal-conflict-recovery/);
-assert.match(index, /saas-theme\.css\?v=20260831-small-proposal-checkbox/);
+assert.match(index, /saas-extension\.js\?v=20261201-crm-cadastro/);
+assert.match(index, /saas-theme\.css\?v=20261201-crm-cadastro/);
 assert.match(index, /saas-core\.js\?v=20260831-composition-quantity/);
 assert.match(index, /reports-v4\.js\?v=20260819-secure-report-share/);
 assert.match(index, /demoProjectCleanupVersion/, "A limpeza controlada dos projetos demonstrativos deve ser versionada.");
@@ -52,7 +52,7 @@ assert.match(index, /proposalDraftSnapshots/, "Rascunhos recuperaveis devem ser 
 assert.match(ui, /recordProposalDraftSnapshot/, "Cada rascunho de proposta deve criar uma copia recuperavel.");
 assert.match(ui, /proposal-draft-history/, "A proposta deve permitir abrir o historico de rascunhos.");
 assert.match(ui, /draft_restored/, "A restauracao de rascunho deve ficar registrada no historico.");
-assert.match(index, /crm-optional-fields/);
+assert.match(index, /crm-create-more/);
 assert.match(index, /Data do primeiro contato/);
 assert.match(index, /Proxima tarefa/);
 assert.match(index, /Responsavel pela tarefa/);

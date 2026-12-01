@@ -81,6 +81,175 @@
   function renderClients() { const target=$("tab-clients"); if(!target) return; const query=String(window.clientQuery||"").toLowerCase(); const list=(state.clients||[]).filter((c)=>c.status!=="archived"&&`${c.name} ${c.document} ${c.contact}`.toLowerCase().includes(query)); const specifiers=(state.specifiers||[]).filter((item)=>item.active!==false); target.innerHTML=`<main class="saas-module"><div class="saas-module-head"><div><p class="saas-eyebrow">Base universal</p><h2>Clientes</h2><p>Cadastro central utilizado pelo CRM, propostas e projetos.</p></div><div class="saas-actions"><button class="saas-button" id="client-filter">Filtros</button><button class="saas-button" id="new-specifier">Novo especificador</button><button class="saas-button primary" id="new-client">Novo cliente</button></div></div><div class="saas-filter-row" id="client-filters" hidden><input class="saas-input" id="client-query" placeholder="Buscar cliente" value="${esc(window.clientQuery||"")}"><button class="saas-button primary" id="apply-client-filter">Aplicar filtros</button></div><div class="saas-table-wrap"><table class="saas-table"><thead><tr><th>Cliente</th><th>Contato</th><th>Documento</th><th>Especificador</th><th>Cidade</th><th></th></tr></thead><tbody>${list.map((c)=>`<tr><td><strong>${esc(c.name)}</strong><span class="saas-subline">${esc(c.legalName||"Prospect")}</span></td><td>${esc(c.contact||"-")}</td><td>${esc(c.document||"-")}</td><td>${esc(specifier(c.specifierId)?.name||"-")}</td><td>${esc(c.city||"-")}</td><td><div class="inline-actions"><button class="saas-button" data-client-edit="${c.id}">Editar</button>${clientHasLinks(c.id)?`<button class="saas-button danger" data-client-archive="${c.id}">Arquivar</button>`:`<button class="saas-button danger" data-client-delete="${c.id}">Excluir</button>`}</div></td></tr>`).join("")||'<tr><td colspan="6">Nenhum cliente encontrado.</td></tr>'}</tbody></table></div><section class="saas-table-wrap"><div class="saas-section-heading"><div><span>02</span><h4>Base de especificadores</h4></div><p>Parceiros vinculaveis aos clientes e oportunidades.</p></div><table class="saas-table"><thead><tr><th>Especificador</th><th>Contato</th><th>E-mail</th><th>Aniversario</th><th></th></tr></thead><tbody>${specifiers.map((item)=>`<tr><td><strong>${esc(item.name)}</strong><span class="saas-subline">${esc(item.role||"Parceiro")}</span></td><td>${esc(item.phone||"-")}</td><td>${esc(item.email||"-")}</td><td>${formatDate(item.birthDate)}</td><td><button class="saas-button" data-specifier-edit="${item.id}">Editar</button></td></tr>`).join("")||'<tr><td colspan="5">Nenhum especificador cadastrado.</td></tr>'}</tbody></table></section></main>`; $("client-filter").onclick=()=>$("client-filters").hidden=!$("client-filters").hidden; $("apply-client-filter").onclick=()=>{window.clientQuery=$("client-query").value;renderClients();}; $("new-client").onclick=()=>openClient(); $("new-specifier").onclick=()=>openSpecifier(); document.querySelectorAll("[data-client-edit]").forEach((b)=>b.onclick=()=>openClient(b.dataset.clientEdit)); document.querySelectorAll("[data-client-archive]").forEach((b)=>b.onclick=()=>archiveClient(b.dataset.clientArchive)); document.querySelectorAll("[data-client-delete]").forEach((b)=>b.onclick=()=>deleteClient(b.dataset.clientDelete)); document.querySelectorAll("[data-specifier-edit]").forEach((b)=>b.onclick=()=>openSpecifier(b.dataset.specifierEdit)); }
   function openClient(id) { const item=id?client(id):null; modal(item?"Editar cliente":"Novo cliente",`<div class="saas-form-grid"><div class="saas-field full"><label>Nome</label><input class="saas-input" id="client-name" value="${esc(item?.name||"")}"></div><div class="saas-field"><label>Tipo</label><select class="saas-select" id="client-type"><option ${item?.personType!=="PJ"?"selected":""}>PF</option><option ${item?.personType==="PJ"?"selected":""}>PJ</option></select></div><div class="saas-field"><label>CPF/CNPJ</label><input class="saas-input" id="client-doc" value="${esc(item?.document||"")}"></div><div class="saas-field"><label>Telefone</label><input class="saas-input" id="client-contact" value="${esc(item?.contact||"")}"></div><div class="saas-field"><label>E-mail</label><input class="saas-input" id="client-email" value="${esc(item?.email||"")}"></div><div class="saas-field"><label>Especificador</label><select class="saas-select" id="client-specifier"><option value="">Sem vinculo</option>${(state.specifiers||[]).filter((s)=>s.active!==false).map((s)=>`<option value="${s.id}" ${s.id===item?.specifierId?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div class="saas-field full"><label>Endereco</label><input class="saas-input" id="client-address" value="${esc(item?.address||"")}"></div><div class="saas-field"><label>Numero</label><input class="saas-input" id="client-number" value="${esc(item?.number||"")}"></div><div class="saas-field"><label>Cidade</label><input class="saas-input" id="client-city" value="${esc(item?.city||"")}"></div></div>`,`<button class="saas-button primary" id="save-client">Salvar cliente</button>`); $("save-client").onclick=()=>{const name=$("client-name").value.trim();if(!name)return toast("Informe o nome do cliente.");const patch={name,personType:$("client-type").value,document:$("client-doc").value.trim(),contact:$("client-contact").value.trim(),email:$("client-email").value.trim(),specifierId:$("client-specifier").value,address:$("client-address").value.trim(),number:$("client-number").value.trim(),city:$("client-city").value.trim()}; if(item)repo.updateClient(item.id,patch,actor());else repo.findOrCreateClient(name,patch);closeModal();render();}; }
   function openSpecifier(id){const item=id?specifier(id):null;modal(item?"Editar especificador":"Novo especificador",`<div class="saas-form-grid"><div class="saas-field full"><label>Nome completo</label><input class="saas-input" id="specifier-name" value="${esc(item?.name||"")}"></div><div class="saas-field"><label>Funcao/tipo</label><input class="saas-input" id="specifier-role" value="${esc(item?.role||"")}" placeholder="Arquiteto, designer, parceiro"></div><div class="saas-field"><label>Telefone</label><input class="saas-input" id="specifier-phone" value="${esc(item?.phone||"")}"></div><div class="saas-field"><label>E-mail</label><input class="saas-input" id="specifier-email" value="${esc(item?.email||"")}"></div><div class="saas-field"><label>Data de nascimento</label><input class="saas-input" id="specifier-birth" type="date" value="${esc(item?.birthDate||"")}"></div><div class="saas-field"><label>Status</label><select class="saas-select" id="specifier-active"><option value="true" ${item?.active!==false?"selected":""}>Ativo</option><option value="false" ${item?.active===false?"selected":""}>Inativo</option></select></div><div class="saas-field full"><label>Observacoes</label><textarea class="saas-textarea" id="specifier-notes">${esc(item?.notes||"")}</textarea></div></div>`,`<button class="saas-button primary" id="save-specifier">Salvar especificador</button>`);$("save-specifier").onclick=()=>{const name=$("specifier-name").value.trim();if(!name)return toast("Informe o nome do especificador.");const patch={name,role:$("specifier-role").value.trim(),phone:$("specifier-phone").value.trim(),email:$("specifier-email").value.trim(),birthDate:$("specifier-birth").value,active:$("specifier-active").value==="true",notes:$("specifier-notes").value.trim(),updatedAt:new Date().toISOString()};state.specifiers=state.specifiers||[];if(item)Object.assign(item,patch);else state.specifiers.unshift({id:core().uid("specifier"),createdAt:new Date().toISOString(),...patch});persistCommercialState();closeModal();render();toast("Especificador salvo.");};}
+  // Mantem os campos historicos para os outros modulos e acrescenta dados opcionais.
+  function openClientEnhanced(id) {
+    const item = id ? client(id) : null;
+    const field = (key, label, value, extra = "") => `<div class="saas-field"><label for="client-${key}">${label}</label><input class="saas-input" id="client-${key}" value="${esc(value || "")}" ${extra}></div>`;
+    const contacts = Array.isArray(item?.contacts) ? item.contacts : [];
+    const linked = item ? `<details><summary>Historico vinculado</summary><p>Oportunidades: ${leads().filter(x=>x.clientId===id).map(x=>esc(x.interest||x.client||"Oportunidade")).join(", ")||"Nenhuma"}</p><p>Propostas: ${(state.proposals||[]).filter(x=>x.clientId===id).map(x=>esc(x.number||"Proposta")).join(", ")||"Nenhuma"}</p><p>Projetos: ${(state.projects||[]).filter(x=>x.clientId===id).map(x=>esc(x.name||"Projeto")).join(", ")||"Nenhum"}</p></details>` : "";
+    modal(item ? "Editar cliente" : "Novo cliente", `
+      <p>Preencha o nome e complete os demais dados conforme a negociacao avancar.</p>${linked}
+      <div class="saas-form-grid">
+        ${field("name","Nome / nome fantasia",item?.name)}
+        <div class="saas-field"><label for="client-type">Tipo</label><select class="saas-select" id="client-type"><option value="PF" ${item?.personType!=="PJ"?"selected":""}>Pessoa fisica</option><option value="PJ" ${item?.personType==="PJ"?"selected":""}>Pessoa juridica</option></select></div>
+        <div id="client-legal-wrap" class="saas-field"><label for="client-legal">Razao social</label><input class="saas-input" id="client-legal" value="${esc(item?.legalName||"")}"></div>
+        ${field("doc","CPF / CNPJ",item?.document,'inputmode="numeric"')}
+        ${field("contact","Telefone principal",item?.contact,'inputmode="tel"')}
+        ${field("email","E-mail principal",item?.email,'type="email"')}
+        <div class="saas-field"><label for="client-specifier">Especificador</label><select class="saas-select" id="client-specifier"><option value="">Sem vinculo</option>${(state.specifiers||[]).filter(s=>s.active!==false).map(s=>`<option value="${esc(s.id)}" ${s.id===item?.specifierId?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+        ${field("zip","CEP",item?.zip,'inputmode="numeric"')}
+        ${field("address","Endereco do cliente",item?.address)}
+        ${field("number","Numero",item?.number)}
+        ${field("complement","Complemento",item?.complement)}
+        ${field("district","Bairro",item?.district)}
+        ${field("city","Cidade",item?.city)}
+        ${field("state","UF",item?.state,'maxlength="2"')}
+      </div>
+      <h4>Endereco da obra</h4>
+      <label class="client-address-choice"><input id="client-use-main-address" type="checkbox" ${item?.useMainAddress!==false?"checked":""}><span>Usar o endereço principal como endereço da obra</span></label>
+      <div id="client-other-addresses" ${item?.useMainAddress!==false?"hidden":""}>
+        <p>Informe o endereco da obra quando for diferente do principal.</p>
+        <div class="saas-form-grid">${[["zip","CEP"],["address","Logradouro"],["number","Numero"],["complement","Complemento"],["district","Bairro"],["city","Cidade"],["state","UF"]].map(([key,label])=>field("work-"+key,label,item?.workAddress?.[key],key==="zip"?'inputmode="numeric" maxlength="9"':key==="state"?'maxlength="2"':"")).join("")}</div>
+      </div>
+      <h4>Contatos adicionais</h4><p>Ex.: negociacao, financeiro ou representante.</p><div id="client-extra-contacts"></div>
+      <button type="button" class="saas-button" id="client-add-contact">Adicionar contato</button>
+      <p id="client-validation" role="alert"></p>
+    `, `<button class="saas-button primary" id="save-client" type="button">Salvar cliente</button>`);
+    const contactRoot = $("client-extra-contacts");
+    const addContact = (c = {}) => {
+      const row = document.createElement("div");
+      row.className = "saas-form-grid client-extra-row";
+      row.innerHTML = `<div class="saas-field"><label>Nome</label><input class="saas-input extra-name" value="${esc(c.name||"")}"></div><div class="saas-field"><label>Funcao</label><input class="saas-input extra-role" value="${esc(c.role||"")}"></div><div class="saas-field"><label>Telefone</label><input class="saas-input extra-phone" value="${esc(c.phone||"")}"></div><div class="saas-field"><label>E-mail</label><input class="saas-input extra-email" type="email" value="${esc(c.email||"")}"></div><button type="button" class="saas-button extra-remove">Remover contato</button>`;
+      row.querySelector(".extra-remove").onclick = () => row.remove();
+      contactRoot.appendChild(row);
+    };
+    contacts.forEach(addContact);
+    $("client-add-contact").onclick = () => addContact();
+    const updateType = () => { $("client-legal-wrap").hidden = $("client-type").value !== "PJ"; };
+    $("client-type").onchange = updateType; updateType();
+    const digits = v => String(v||"").replace(/\D/g,"");
+    $("client-use-main-address").onchange=event=>{ $("client-other-addresses").hidden=event.target.checked; };
+    $("client-work-zip").addEventListener("input",event=>{const d=digits(event.target.value).slice(0,8);event.target.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d;});
+    const maskPhone = v => { const d=digits(v).slice(0,11); return d.length<3?d:d.length<=6?`(${d.slice(0,2)}) ${d.slice(2)}`:`(${d.slice(0,2)}) ${d.slice(2,-4)}-${d.slice(-4)}`; };
+    const maskDoc = v => { const d=digits(v).slice(0,$("client-type").value==="PJ"?14:11); return $("client-type").value==="PJ" ? d.replace(/^(\d{2})(\d)/,"$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/,"$1.$2.$3").replace(/\.(\d{3})(\d)/,".$1/$2").replace(/(\d{4})(\d)/,"$1-$2") : d.replace(/^(\d{3})(\d)/,"$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/,"$1.$2.$3").replace(/(\d{3})(\d)/,"$1-$2"); };
+    $("client-doc").addEventListener("input", e=>{e.target.value=maskDoc(e.target.value);});
+    $("client-contact").addEventListener("input", e=>{e.target.value=maskPhone(e.target.value);});
+    $("client-zip").addEventListener("input", e=>{const d=digits(e.target.value).slice(0,8);e.target.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d;});
+    contactRoot.addEventListener("input", e=>{if(e.target.classList.contains("extra-phone"))e.target.value=maskPhone(e.target.value);});
+    const validDoc = (v, type) => {
+      const d=digits(v), len=type==="PJ"?14:11;
+      if(d.length!==len || /^(\d)\1+$/.test(d)) return false;
+      const calc=(base,weights)=>{const r=base.reduce((sum,n,i)=>sum+Number(n)*weights[i],0)%11;return r<2?0:11-r;};
+      const a=[...d].map(Number);
+      const w1=type==="PJ"?[5,4,3,2,9,8,7,6,5,4,3,2]:[10,9,8,7,6,5,4,3,2];
+      const w2=type==="PJ"?[6,...w1]:[11,...w1];
+      return calc(a.slice(0,-2),w1)===a[len-2] && calc(a.slice(0,-1),w2)===a[len-1];
+    };
+    const validEmail = v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    $("save-client").onclick = () => {
+      const get = key => $("client-"+key).value.trim();
+      const patch = {name:get("name"),personType:get("type"),legalName:get("legal"),document:get("doc"),contact:get("contact"),email:get("email"),specifierId:get("specifier"),zip:get("zip"),address:get("address"),number:get("number"),complement:get("complement"),district:get("district"),city:get("city"),state:get("state").toUpperCase()};
+      patch.useMainAddress=$("client-use-main-address").checked;
+      patch.workAddress=Object.fromEntries(["zip","address","number","complement","district","city","state"].map(key=>[key,key==="state"?get("work-"+key).toUpperCase():get("work-"+key)]));
+      patch.contacts = [...contactRoot.querySelectorAll(".client-extra-row")].map(row=>Object.fromEntries(["name","role","phone","email"].map(k=>[k,row.querySelector(".extra-"+k).value.trim()]))).filter(c=>Object.values(c).some(Boolean));
+      const fail = message => { $("client-validation").textContent=message; };
+      if (!patch.name) return fail("Informe o nome do cliente.");
+      if (patch.document && (!item || patch.document!==item.document || patch.personType!==item.personType) && !validDoc(patch.document,patch.personType)) return fail("CPF ou CNPJ invalido para o tipo selecionado.");
+      if ((!item || patch.email!==item.email) && !validEmail(patch.email) || patch.contacts.some(c=>!validEmail(c.email))) return fail("Confira os enderecos de e-mail informados.");
+      if (((!item || patch.contact!==item.contact) && patch.contact && ![10,11].includes(digits(patch.contact).length)) || patch.contacts.some(c=>c.phone && ![10,11].includes(digits(c.phone).length))) return fail("Confira os telefones com DDD.");
+      if (patch.zip && (!item || patch.zip!==item.zip) && digits(patch.zip).length!==8) return fail("O CEP deve conter 8 digitos.");
+      if (patch.state && (!item || patch.state!==item.state) && !/^[A-Z]{2}$/.test(patch.state)) return fail("Informe a UF com duas letras.");
+      if (!patch.useMainAddress && ((patch.workAddress.zip&&digits(patch.workAddress.zip).length!==8)||(patch.workAddress.state&&!/^[A-Z]{2}$/.test(patch.workAddress.state)))) return fail("Confira o CEP e a UF do endereco da obra.");
+      const duplicates=(state.clients||[]).filter(c=>c.id!==id && ((patch.document && digits(c.document)===digits(patch.document)) || (patch.email && String(c.email||"").toLowerCase()===patch.email.toLowerCase()) || (patch.contact && digits(c.contact)===digits(patch.contact)) || (String(c.name||"").trim().toLowerCase()===patch.name.toLowerCase() && String(c.contact||"")===patch.contact)));
+      if (duplicates.length && !confirm("Possivel cadastro existente: "+duplicates.map(c=>c.name+(c.status==="archived"?" (arquivado)":"")).join(", ")+". Deseja salvar mesmo assim?")) return;
+      if(item) {
+        item.history=Array.isArray(item.history)?item.history:[];
+        repo.updateClient(item.id,patch,actor());
+      } else {
+        const now=new Date().toISOString();
+        state.clients=state.clients||[];
+        state.clients.push({id:core().uid("client"),notes:"",status:"prospect",history:[],createdAt:now,updatedAt:now,...patch});
+      }
+      persistCommercialState(); closeModal(); render(); toast("Cliente salvo.");
+    };
+  }
+  openClient = openClientEnhanced;
+  const renderClientsOriginal = renderClients;
+  renderClients = function () {
+    const original=state.clients, query=String(window.clientQuery||"").trim().toLowerCase(), type=window.clientTypeFilter||"";
+    const digits=v=>String(v||"").replace(/\D/g,"");
+    state.clients=(original||[]).filter(c=>{const contacts=Array.isArray(c.contacts)?c.contacts:[];return (!type||(c.personType||"PF")===type) && (!query || [c.name,c.legalName,c.document,c.contact,c.email,c.city,...contacts.flatMap(x=>[x.name,x.email,x.phone])].some(v=>String(v||"").toLowerCase().includes(query)) || (digits(query).length>=3 && [c.document,c.contact,...contacts.map(x=>x.phone)].some(v=>digits(v).includes(digits(query)))));});
+    window.clientQuery="";
+    try { renderClientsOriginal(); } finally { state.clients=original; window.clientQuery=query; }
+    const input=$("client-query"), filters=$("client-filters");
+    if(!input||!filters)return;
+    input.value=query; input.placeholder="Nome, documento, telefone, e-mail ou cidade";
+    const select=document.createElement("select"); select.className="saas-select"; select.setAttribute("aria-label","Tipo de cliente"); select.innerHTML='<option value="">Todos os tipos</option><option value="PF">Pessoa fisica</option><option value="PJ">Pessoa juridica</option>'; select.value=type; filters.insertBefore(select,$("apply-client-filter"));
+    filters.hidden=!(query||type);
+    $("apply-client-filter").onclick=()=>{window.clientQuery=input.value;window.clientTypeFilter=select.value;renderClients();};
+    input.addEventListener("keydown",event=>{if(event.key==="Enter")$("apply-client-filter").click();});
+    const actions=$("tab-clients")?.querySelector(".saas-module-head .saas-actions");
+    if(actions){const button=document.createElement("button");button.className="saas-button";button.type="button";button.textContent="Importar / exportar planilha";button.onclick=openClientSpreadsheet;actions.prepend(button);}
+  };
+  const openSpecifierOriginal = openSpecifier;
+  openSpecifier = function(id) {
+    const existing=id?specifier(id):null;
+    openSpecifierOriginal(id);
+    const modalRoot=$("commercial-modal"), grid=modalRoot?.querySelector(".saas-form-grid"), save=$("save-specifier");
+    if(!grid||!save)return;
+    const field=(key,label,value,attrs="")=>`<div class="saas-field"><label for="specifier-${key}">${label}</label><input class="saas-input" id="specifier-${key}" value="${esc(value||"")}" ${attrs}></div>`;
+    const notesField=grid.querySelector("#specifier-notes")?.closest(".saas-field");
+    (notesField||grid).insertAdjacentHTML(notesField?"beforebegin":"beforeend",`
+      <div class="saas-field full"><strong>Endereco</strong></div>
+      <div class="saas-field"><label for="specifier-address-type">Tipo de endereco</label><select class="saas-select" id="specifier-address-type"><option value="">Nao informado</option><option value="office" ${existing?.addressType==="office"?"selected":""}>Escritorio</option><option value="home" ${existing?.addressType==="home"?"selected":""}>Residencia</option><option value="other" ${existing?.addressType==="other"?"selected":""}>Outro</option></select></div>
+      ${field("zip","CEP",existing?.zip,'inputmode="numeric" maxlength="9"')}
+      ${field("address","Logradouro",existing?.address)}
+      ${field("number","Numero",existing?.number)}
+      ${field("complement","Complemento",existing?.complement)}
+      ${field("district","Bairro",existing?.district)}
+      ${field("city","Cidade",existing?.city)}
+      ${field("state","UF",existing?.state,'maxlength="2"')}
+      <div class="saas-field full"><small>Use o endereco indicado pelo parceiro para recebimento.</small><p id="specifier-address-error" role="alert"></p></div>`);
+    $("specifier-zip").addEventListener("input",event=>{const d=event.target.value.replace(/\D/g,"").slice(0,8);event.target.value=d.length>5?d.slice(0,5)+"-"+d.slice(5):d;});
+    const originalSave=save.onclick;
+    save.onclick=()=>{
+      const get=key=>$("specifier-"+key).value.trim();
+      const patch={addressType:get("address-type"),zip:get("zip"),address:get("address"),number:get("number"),complement:get("complement"),district:get("district"),city:get("city"),state:get("state").toUpperCase()};
+      if(patch.zip && patch.zip.replace(/\D/g,"").length!==8){$("specifier-address-error").textContent="Informe um CEP com 8 digitos.";return;}
+      if(patch.state && !/^[A-Z]{2}$/.test(patch.state)){$("specifier-address-error").textContent="Informe a UF com duas letras.";return;}
+      const previousIds=new Set((state.specifiers||[]).map(s=>s.id));
+      originalSave.call(save);
+      if(document.getElementById("commercial-modal")===modalRoot)return;
+      const saved=existing||(state.specifiers||[]).find(s=>!previousIds.has(s.id));
+      if(saved){Object.assign(saved,patch);persistCommercialState();render();}
+    };
+  };
+  function openClientSpreadsheet() {
+    const columns={clientes:["name","personType","legalName","document","contact","email","zip","address","number","complement","district","city","state"],especificadores:["name","role","phone","email","birthDate","addressType","zip","address","number","complement","district","city","state"]};
+    modal("Importar / exportar cadastros",`<p>Use um arquivo CSV com separador ponto e virgula (compativel com planilhas). Exporte um modelo para conferir as colunas. A importacao cria novos cadastros e nao altera registros existentes.</p><div class="saas-form-grid"><div class="saas-field"><label for="sheet-kind">Cadastro</label><select id="sheet-kind" class="saas-select"><option value="clientes">Clientes</option><option value="especificadores">Especificadores</option></select></div><div class="saas-field"><label for="sheet-file">Arquivo CSV</label><input id="sheet-file" class="saas-input" type="file" accept=".csv,text/csv"></div></div><p id="sheet-message" role="status"></p><div id="sheet-preview"></div>`,`<button class="saas-button" id="sheet-export" type="button">Exportar planilha</button><button class="saas-button" id="sheet-template" type="button">Baixar modelo vazio</button><button class="saas-button primary" id="sheet-check" type="button">Conferir importacao</button><button class="saas-button primary" id="sheet-confirm" type="button" hidden>Confirmar importacao</button>`);
+    let prepared=null;
+    const normalize=v=>String(v||"").trim().toLowerCase();
+    const digits=v=>String(v||"").replace(/\D/g,"");
+    const csvCell=v=>{let s=String(v??"");if(/^[\s\t\r]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const download=(empty)=>{const kind=$("sheet-kind").value, fields=columns[kind], data=empty?[]:(kind==="clientes"?(state.clients||[]).filter(x=>x.status!=="archived"):(state.specifiers||[]).filter(x=>x.active!==false));const csv="\ufeff"+fields.join(";")+"\r\n"+data.map(row=>fields.map(k=>csvCell(row[k])).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download=kind+(empty?"-modelo":"")+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    $("sheet-export").onclick=()=>download(false);$("sheet-template").onclick=()=>download(true);
+    const reset=()=>{prepared=null;$("sheet-confirm").hidden=true;$("sheet-preview").textContent="";$("sheet-message").textContent="";};
+    $("sheet-kind").onchange=reset;$("sheet-file").onchange=reset;
+    function parseCsv(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"'&&!cell)quoted=true;else if(c===";"){row.push(cell);cell="";}else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);rows.push(row);row=[];cell="";}else cell+=c;}if(quoted)throw new Error("Aspas nao foram fechadas.");if(cell||row.length){row.push(cell);rows.push(row);}return rows.filter(r=>r.some(v=>v.trim()));}
+    $("sheet-check").onclick=async()=>{
+      reset();const file=$("sheet-file").files[0];if(!file){$("sheet-message").textContent="Selecione um arquivo CSV.";return;}
+      if(file.size>2*1024*1024){$("sheet-message").textContent="Arquivo muito grande. Limite: 2 MB.";return;}
+      try {
+        const rows=parseCsv((await file.text()).replace(/^\ufeff/,"")), kind=$("sheet-kind").value, fields=columns[kind];
+        if(!rows.length)throw new Error("Arquivo vazio.");
+        const header=rows.shift().map(s=>s.trim());if(!header.includes("name")||header.some(x=>!fields.includes(x))||new Set(header).size!==header.length)throw new Error("Cabecalho invalido. Baixe e use o modelo correspondente.");
+        const existing=kind==="clientes"?(state.clients||[]):(state.specifiers||[]), accepted=[], issues=[];
+        rows.forEach((values,i)=>{if(values.length!==header.length){issues.push(`Linha ${i+2}: quantidade de colunas incorreta.`);return;}const record=Object.fromEntries(header.map((key,j)=>[key,values[j].trim()]));if(!record.name){issues.push(`Linha ${i+2}: nome nao informado.`);return;}if(kind==="clientes"&&record.personType&&!["PF","PJ"].includes(record.personType.toUpperCase())){issues.push(`Linha ${i+2}: tipo deve ser PF ou PJ.`);return;}if(record.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email)){issues.push(`Linha ${i+2}: e-mail invalido.`);return;}const phone=kind==="clientes"?record.contact:record.phone;const duplicate=[...existing,...accepted].some(c=>(record.document&&digits(record.document).length>=11&&digits(record.document)===digits(c.document))||(record.email&&normalize(record.email)===normalize(c.email))||(phone&&digits(phone).length>=10&&digits(phone)===digits(kind==="clientes"?c.contact:c.phone))||(normalize(record.name)===normalize(c.name)&&!phone));if(duplicate){issues.push(`Linha ${i+2}: possivel duplicidade (${record.name}).`);return;}accepted.push(record);});
+        prepared={kind,accepted};$("sheet-message").textContent=`${accepted.length} cadastro(s) pronto(s); ${issues.length} linha(s) ignorada(s). Nenhum dado foi alterado.`;$("sheet-preview").innerHTML=`<p>${accepted.slice(0,30).map(x=>esc(x.name)).join(", ")}</p>`+(issues.length?`<details><summary>Ver linhas ignoradas</summary><ul>${issues.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:"");$("sheet-confirm").hidden=!accepted.length;
+      }catch(error){$("sheet-message").textContent="Nao foi possivel ler a planilha: "+error.message;}
+    };
+    $("sheet-confirm").onclick=()=>{if(!prepared)return;const {kind,accepted}=prepared;const now=new Date().toISOString();if(kind==="clientes"){state.clients=state.clients||[];accepted.forEach(record=>state.clients.push({id:core().uid("client"),personType:"PF",legalName:"",document:"",contact:"",email:"",zip:"",address:"",number:"",complement:"",district:"",city:"",state:"",notes:"",status:"prospect",history:[],createdAt:now,updatedAt:now,...record,personType:(record.personType||"PF").toUpperCase()}));}else{state.specifiers=state.specifiers||[];accepted.forEach(record=>state.specifiers.push({id:core().uid("specifier"),active:true,createdAt:now,updatedAt:now,...record}));}persistCommercialState();closeModal();render();toast(`${accepted.length} cadastro(s) importado(s).`);};
+  }
   function clientHasLinks(id){return (state.proposals||[]).some((proposal)=>proposal.clientId===id)||(state.crm?.leads||[]).some((lead)=>lead.clientId===id)||(state.projects||[]).some((project)=>project.clientId===id);}
   function archiveClient(id){const item=client(id);if(!item)return;const hasLinks=(state.proposals||[]).some((proposal)=>proposal.clientId===id)||(state.crm?.leads||[]).some((lead)=>lead.clientId===id)||(state.projects||[]).some((project)=>project.clientId===id);const message=hasLinks?"Este cliente possui historico vinculado. Arquivar preserva propostas, CRM e projetos. Confirmar?":"Arquivar este cliente?";if(!confirm(message))return;item.status="archived";item.updatedAt=new Date().toISOString();item.history=item.history||[];item.history.unshift({at:item.updatedAt,actor:actor(),text:"Cliente arquivado."});persistCommercialState();render();toast("Cliente arquivado.");}
   function deleteClient(id){const item=client(id);if(!item)return;if(clientHasLinks(id))return toast("Cliente possui historico vinculado. Use Arquivar para preservar propostas, CRM e projetos.");if(!confirm("Excluir cliente definitivamente?"))return;state.clients=(state.clients||[]).filter((entry)=>entry.id!==id);persistCommercialState();render();toast("Cliente excluido.");}

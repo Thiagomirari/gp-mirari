@@ -1085,10 +1085,27 @@
       .calendar-row { grid-template-columns: 1fr; }
       .timeline-scale { margin-left: 0; }
     }
+    #crm-lead-modal .crm-create-form { display: grid; gap: 14px; padding: 0; border: 0; box-shadow: none; }
+    #crm-lead-modal .crm-create-section { padding: 0 0 12px; border-bottom: 1px solid #eee8e2; }
+    #crm-lead-modal .crm-create-section h3 { margin: 0 0 10px; font-size: 15px; }
+    #crm-lead-modal .crm-create-section small { display: block; color: #6c6864; margin-top: 8px; }
+    #crm-lead-modal .crm-create-section small[hidden], #crm-lead-modal #crm-next-action-fields[hidden] { display: none !important; }
+    #crm-lead-modal .crm-create-task-choice { display: flex !important; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 10px; }
+    #crm-lead-modal #crm-add-next-action { width: 16px !important; min-width: 16px !important; height: 16px !important; min-height: 16px !important; padding: 0 !important; margin: 0 !important; flex: 0 0 16px; accent-color: #bd8c66; }
+    #crm-lead-modal .crm-create-more { margin-top: 10px; }
+    #crm-lead-modal .crm-create-more summary { cursor: pointer; color: #6c6864; font-weight: 700; }
+    #crm-lead-modal .crm-create-more .form-grid, #crm-lead-modal .crm-create-more textarea { margin-top: 10px; }
+    #crm-lead-modal #crm-next-action-error { color: #a52727; margin: 6px 0 0; }
+    #crm-lead-modal .crm-client-search { position: relative; }
+    #crm-lead-modal .crm-client-suggestions:not([hidden]) { display: grid; gap: 3px; padding: 6px; border: 1px solid #ded8d1; border-radius: 8px; background: #fff; }
+    #crm-lead-modal .crm-client-suggestions[hidden] { display: none !important; }
+    #crm-lead-modal .crm-client-suggestion { text-align: left; background: transparent; color: #302e2b; border: 0; padding: 7px; cursor: pointer; }
+    #crm-lead-modal .crm-client-suggestion:hover, #crm-lead-modal .crm-client-suggestion:focus-visible { background: #f5eee8; }
+    #crm-lead-modal #crm-client-existing[hidden] { display: none !important; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <script src="./supabase-config.js?v=20260730-crm-tarefas-obrigatorias"></script>
-  <link rel="stylesheet" href="./assets/saas-theme.css?v=20260831-small-proposal-checkbox" />
+  <link rel="stylesheet" href="./assets/saas-theme.css?v=20261201-crm-cadastro" />
 </head>
 <body>
   <main class="app-shell">
@@ -1278,31 +1295,43 @@
         </div>
         <button class="ghost" type="button" data-close-crm-lead>Fechar</button>
       </div>
-      <form class="form-box" id="crm-lead-form">
-        <div class="form-grid">
-          <label>Cliente existente <select id="crm-client-existing"></select></label>
-          <label>Nome do cliente <input id="crm-client" required /></label>
-          <label>Data do primeiro contato <input id="crm-first-contact" type="date" required /></label>
-          <details class="crm-optional-fields">
-            <summary>Adicionar informacoes comerciais agora</summary>
-            <div class="form-grid crm-optional-grid">
-          <label>Contato <input id="crm-contact" placeholder="Telefone, WhatsApp ou e-mail" /></label>
-          <label>Origem <input id="crm-source" placeholder="Instagram, indicacao, arquiteto..." /></label>
-          <label>Interesse <input id="crm-interest" placeholder="Ambientes, tipo de projeto..." /></label>
-          <label>Valor estimado <input id="crm-value" inputmode="decimal" oninput="formatCurrencyWhileTyping(this)" onkeyup="formatCurrencyWhileTyping(this)" placeholder="R$ 0,00" /></label>
-          <label>Etiquetas <select id="crm-labels" multiple></select></label>
-          <label>Prioridade <select id="crm-priority"><option>Alta</option><option selected>Media</option><option>Baixa</option></select></label>
-          <label>Responsavel <select id="crm-owner"></select></label>
-          <label>Especificador <select id="crm-specifier"></select></label>
-          <label>Funil <select id="crm-funnel"></select></label>
-          <label>Etapa <select id="crm-stage"></select></label>
-            </div>
-          </details>
-          <label>Proxima tarefa <input id="crm-next-action-text" placeholder="Ex: Agendar briefing" /></label>
-          <label>Data da proxima tarefa <input id="crm-next-action" type="date" /></label>
-          <label>Responsavel pela tarefa <select id="crm-next-action-owner"></select></label>
-        </div>
-        <textarea id="crm-notes" placeholder="Observacoes comerciais, dores do cliente, preferencias e combinados"></textarea>
+      <form class="form-box crm-create-form" id="crm-lead-form">
+        <section class="crm-create-section">
+          <h3>Cliente</h3>
+          <div class="form-grid">
+            <label class="crm-client-search">Nome do cliente <input id="crm-client" autocomplete="off" placeholder="Digite para buscar ou cadastrar" required /><span id="crm-client-suggestions" class="crm-client-suggestions" hidden></span></label>
+            <select id="crm-client-existing" hidden aria-hidden="true" tabindex="-1"></select>
+            <label>Contato <input id="crm-contact" placeholder="Telefone, WhatsApp ou e-mail" /></label>
+          </div>
+          <small id="crm-client-link-note" hidden>Cliente vinculado. Nome e contato sao alterados em Clientes. <button class="secondary" type="button" id="crm-client-change">Trocar cliente</button></small>
+        </section>
+        <section class="crm-create-section">
+          <h3>Oportunidade</h3>
+          <div class="form-grid">
+            <label>Interesse <input id="crm-interest" placeholder="Ambientes, tipo de projeto..." /></label>
+            <label>Origem <select id="crm-source"></select></label>
+            <label>Especificador <select id="crm-specifier"></select></label>
+            <label>Responsavel <select id="crm-owner"></select></label>
+            <label>Data do primeiro contato <input id="crm-first-contact" type="date" required /></label>
+            <label>Valor estimado <input id="crm-value" inputmode="decimal" oninput="formatCurrencyWhileTyping(this)" onkeyup="formatCurrencyWhileTyping(this)" placeholder="R$ 0,00" /></label>
+            <label>Prioridade <select id="crm-priority"><option>Alta</option><option selected>Media</option><option>Baixa</option></select></label>
+          </div>
+          <details class="crm-create-more"><summary>Mais opcoes</summary><div class="form-grid">
+            <label>Funil <select id="crm-funnel"></select></label><label>Etapa <select id="crm-stage"></select></label>
+            <label>Etiquetas <select id="crm-labels" multiple></select></label>
+          </div></details>
+        </section>
+        <section class="crm-create-section">
+          <h3>Proxima acao</h3>
+          <label class="crm-create-task-choice"><input type="checkbox" id="crm-add-next-action"><span>Adicionar proxima tarefa</span></label>
+          <div class="form-grid" id="crm-next-action-fields" hidden>
+            <label>Tarefa <input id="crm-next-action-text" placeholder="Ex: Agendar briefing" /></label>
+            <label>Data da tarefa <input id="crm-next-action" type="date" /></label>
+            <label>Responsavel pela tarefa <select id="crm-next-action-owner"></select></label>
+          </div>
+          <p id="crm-next-action-error" role="alert"></p>
+        </section>
+        <details class="crm-create-more"><summary>Observacoes</summary><textarea id="crm-notes" placeholder="Observacoes comerciais, dores do cliente, preferencias e combinados"></textarea></details>
         <div class="actions">
           <button class="secondary" type="button" data-close-crm-lead>Cancelar</button>
           <button class="primary" type="submit">Adicionar oportunidade</button>
@@ -1513,6 +1542,7 @@
       next.crm.tasks = next.crm.tasks || [];
       next.crm.taskTemplates = next.crm.taskTemplates || [];
       next.crm.labels = next.crm.labels || [];
+      if (!Array.isArray(next.crm.sources)) next.crm.sources = ["Instagram", "Indicacao", "Arquiteto", "Site", "Outros"];
       next.crm.expandedLeadId = next.crm.expandedLeadId || "";
       next.crm.chatNotifications = next.crm.chatNotifications || [];
       next.crm.selectedLeadId = next.crm.selectedLeadId || (next.crm.leads[0] && next.crm.leads[0].id) || "";
@@ -3854,7 +3884,7 @@
                   <label>Cliente <input id="crm-detail-client" value="${escapeHtml(lead.client || "")}" /></label>
                   <label>Valor estimado <input id="crm-detail-value" inputmode="decimal" oninput="formatCurrencyWhileTyping(this)" onkeyup="formatCurrencyWhileTyping(this)" value="${escapeHtml(lead.value || "")}" placeholder="R$ 0,00" /></label>
                   <label>Contato <input id="crm-detail-contact" value="${escapeHtml(lead.contact || "")}" /></label>
-                  <label>Origem <input id="crm-detail-source" value="${escapeHtml(lead.source || "")}" /></label>
+                  <label>Origem <select id="crm-detail-source">${crmSourceOptions(lead.source || "")}</select></label>
                   <label>Interesse <input id="crm-detail-interest" value="${escapeHtml(lead.interest || "")}" /></label>
                   <label>Data do primeiro contato <input id="crm-detail-first-contact" type="date" value="${escapeHtml((lead.crmDates && lead.crmDates.firstContact) || lead.createdAt || todayISO)}" /></label>
                   <label>Etapa <select id="crm-detail-stage">${activeStages.map(stage => option(stage.id, stage.name, lead.stageId)).join("")}</select></label>
@@ -3864,15 +3894,7 @@
                 </div>
                 <div class="crm-label-editor">
                   <label>Etiquetas da oportunidade <select id="crm-detail-labels" multiple>${crmLabelOptions(lead.labels || [])}</select></label>
-                  <div class="grid-3">
-                    <label>Nova etiqueta <input id="crm-inline-label-name" placeholder="Ex: Urgente" /></label>
-                    <label>Cor <input id="crm-inline-label-color" type="color" value="#8b6f47" /></label>
-                    <button class="secondary" id="crm-inline-add-label" type="button">Criar e selecionar</button>
-                  </div>
-                  <details>
-                    <summary>Editar ou apagar etiquetas</summary>
-                    ${crmLabelManageRows()}
-                  </details>
+                  <small>Etiquetas sao configuradas pelo administrador nas configuracoes do CRM.</small>
                 </div>
                 <div class="subtask-meta">
                   ${Object.entries(crmDateLabels).filter(([key]) => key !== "firstContact").map(([key, label]) => `<span class="pill">${label}: ${formatDate(lead.crmDates && lead.crmDates[key])}</span>`).join("")}
@@ -3994,6 +4016,13 @@
             </div>
           `).join("") || "<small>Nenhuma etapa neste funil.</small>"}
         </div>
+        <form class="form-box" id="crm-source-form">
+          <div class="panel-header"><div><p class="eyebrow">Origens</p><h3>Canais padronizados</h3></div></div>
+          <p class="muted">As origens antigas permanecem no historico. Para unificar relatorios, associe cada valor antigo a uma origem padronizada.</p>
+          <div class="crm-admin-row"><label>Nova origem <input id="crm-source-name" ${!isAdmin() ? "disabled" : ""} /></label><button class="primary" type="submit" ${!isAdmin() ? "disabled" : ""}>Adicionar origem</button></div>
+          <div class="stage-list">${(state.crm.sources||[]).map((name,index)=>`<div class="stage-admin-card"><span>${escapeHtml(name)}</span> <button class="secondary" data-crm-source-remove="${index}" type="button" ${!isAdmin()?"disabled":""}>Desativar</button></div>`).join("")}</div>
+          <div class="crm-admin-row"><label>Origem registrada <select id="crm-source-old">${[...new Set((state.crm.leads||[]).map(l=>String(l.source||"").trim()).filter(Boolean))].sort().map(name=>option(name,name,"")).join("")}</select></label><label>Associar a <select id="crm-source-target">${(state.crm.sources||[]).map(name=>option(name,name,"")).join("")}</select></label><button class="secondary" id="crm-source-merge" type="button" ${!isAdmin()?"disabled":""}>Unificar origens</button></div>
+        </form>
         <form class="form-box" id="crm-label-form">
           <div class="panel-header"><div><p class="eyebrow">Etiquetas</p><h3>Cadastro ilimitado</h3></div></div>
           <div class="crm-admin-row">
@@ -4035,9 +4064,16 @@
       document.getElementById("crm-funnel").innerHTML = funnels.map(funnel => option(funnel.id, funnel.name, state.crm.activeFunnelId)).join("");
       document.getElementById("crm-stage").innerHTML = activeStages.map(stage => option(stage.id, stage.name, activeStages[0] && activeStages[0].id)).join("");
       document.getElementById("crm-labels").innerHTML = crmLabelOptions([]);
+      document.getElementById("crm-source").innerHTML = crmSourceOptions("");
       document.getElementById("crm-first-contact").value = todayISO;
       document.getElementById("crm-next-action-text").value = "";
       document.getElementById("crm-next-action").value = "";
+    }
+
+    function crmSourceOptions(current) {
+      const sources=state.crm.sources||[];
+      const legacy=current && !sources.includes(current) ? option(current,current+" (historica)",current) : "";
+      return option("","Nao informada",current)+legacy+sources.map(name=>option(name,name,current)).join("");
     }
 
     function crmLabelsFromInput(value, color) {
@@ -4276,6 +4312,13 @@
       fillCRMLeadModal();
       document.getElementById("crm-lead-form").reset();
       fillCRMLeadModal();
+      document.getElementById("crm-client").readOnly = false;
+      document.getElementById("crm-contact").readOnly = false;
+      document.getElementById("crm-client-suggestions").hidden = true;
+      document.getElementById("crm-client-suggestions").replaceChildren();
+      document.getElementById("crm-client-link-note").hidden = true;
+      document.getElementById("crm-next-action-fields").hidden = true;
+      document.getElementById("crm-next-action-error").textContent = "";
       document.getElementById("crm-lead-modal").classList.add("open");
       document.getElementById("crm-lead-modal").setAttribute("aria-hidden", "false");
     }
@@ -4812,23 +4855,51 @@
       const existingClientSelect = document.getElementById("crm-client-existing");
       if (existingClientSelect) existingClientSelect.onchange = () => {
         const selected = (state.clients || []).find(client => client.id === existingClientSelect.value);
-        if (!selected) return;
+        document.getElementById("crm-client").readOnly = !!selected;
+        document.getElementById("crm-contact").readOnly = !!selected;
+        document.getElementById("crm-client-link-note").hidden = !selected;
+        document.getElementById("crm-client-suggestions").hidden = true;
+        if (!selected) { document.getElementById("crm-client").value = ""; document.getElementById("crm-contact").value = ""; document.getElementById("crm-specifier").value = ""; return; }
         document.getElementById("crm-client").value = selected.name || "";
         document.getElementById("crm-contact").value = selected.contact || "";
         const specifier = document.getElementById("crm-specifier");
         if (specifier) specifier.value = selected.specifierId || "";
       };
+      const clientSearch=document.getElementById("crm-client"), suggestions=document.getElementById("crm-client-suggestions");
+      if (clientSearch) clientSearch.oninput=()=>{
+        const query=clientSearch.value.trim().toLocaleLowerCase("pt-BR");
+        existingClientSelect.value="";
+        suggestions.replaceChildren();
+        if(query.length<2){suggestions.hidden=true;return;}
+        const matches=(state.clients||[]).filter(c=>c.status!=="archived" && String(c.name||"").toLocaleLowerCase("pt-BR").includes(query)).slice(0,10);
+        matches.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="crm-client-suggestion";b.textContent=c.name+(c.contact?" · "+c.contact:"");b.onclick=()=>{existingClientSelect.value=c.id;existingClientSelect.onchange();};suggestions.appendChild(b);});
+        const hint=document.createElement("small");hint.textContent=matches.length?"Ou continue digitando para criar um novo cliente.":"Nenhum cliente encontrado. Continue para criar um novo.";suggestions.appendChild(hint);
+        suggestions.hidden=false;
+      };
+      document.getElementById("crm-client-change").onclick=()=>{existingClientSelect.value="";existingClientSelect.onchange();clientSearch.focus();};
+      const addNextAction = document.getElementById("crm-add-next-action");
+      if (addNextAction) addNextAction.onchange = () => {
+        document.getElementById("crm-next-action-fields").hidden = !addNextAction.checked;
+        document.getElementById("crm-next-action-error").textContent = "";
+      };
       if (form) form.onsubmit = event => {
         event.preventDefault();
         const selectedClient = (state.clients || []).find(client => client.id === document.getElementById("crm-client-existing").value);
         const clientName = (selectedClient ? selectedClient.name : document.getElementById("crm-client").value.trim());
+        if (!selectedClient && (state.clients||[]).some(c=>String(c.name||"").trim().toLocaleLowerCase("pt-BR")===clientName.toLocaleLowerCase("pt-BR"))) {
+          toast("Ja existe um cliente com este nome. Selecione-o na busca ou confira seu cadastro."); return;
+        }
         const firstContactDate = document.getElementById("crm-first-contact").value || todayISO;
-        const nextActionText = document.getElementById("crm-next-action-text").value.trim();
-        const nextActionDate = document.getElementById("crm-next-action").value;
-        const nextActionOwnerId = document.getElementById("crm-next-action-owner").value || document.getElementById("crm-owner").value;
+        const taskRequested = document.getElementById("crm-add-next-action").checked;
+        const nextActionText = taskRequested ? document.getElementById("crm-next-action-text").value.trim() : "";
+        const nextActionDate = taskRequested ? document.getElementById("crm-next-action").value : "";
+        const nextActionOwnerId = taskRequested ? (document.getElementById("crm-next-action-owner").value || document.getElementById("crm-owner").value) : "";
+        if (taskRequested && (!nextActionText || !nextActionDate || !nextActionOwnerId)) {
+          document.getElementById("crm-next-action-error").textContent = "Preencha a tarefa, a data e o responsavel para adicionar a proxima acao.";
+          return;
+        }
         const specifierId = document.getElementById("crm-specifier").value || (selectedClient && selectedClient.specifierId) || "";
         const crmClient = selectedClient || crmFindOrCreateClient(clientName, { contact: document.getElementById("crm-contact").value.trim(), source: "CRM", specifierId });
-        if (selectedClient && specifierId) selectedClient.specifierId = specifierId;
         const selectedStageId = document.getElementById("crm-stage").value;
         const createdAt = nowISO();
         const lead = {
@@ -4978,6 +5049,28 @@
     }
 
     function bindCRMSettingsEvents() {
+      const sourceForm=document.getElementById("crm-source-form");
+      if(sourceForm)sourceForm.onsubmit=event=>{
+        event.preventDefault(); if(!isAdmin())return;
+        const name=document.getElementById("crm-source-name").value.trim();
+        if(!name)return;
+        if((state.crm.sources||[]).some(s=>s.toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){toast("Esta origem ja existe.");return;}
+        state.crm.sources.push(name);saveState();renderCRMSettingsModal();bindCRMSettingsEvents();toast("Origem adicionada.");
+      };
+      document.querySelectorAll("[data-crm-source-remove]").forEach(button=>button.onclick=()=>{
+        if(!isAdmin())return;const index=Number(button.dataset.crmSourceRemove),name=state.crm.sources[index];
+        if(!name||!confirm("Desativar esta origem para novas oportunidades? O historico sera preservado."))return;
+        state.crm.sources.splice(index,1);saveState();renderCRMSettingsModal();bindCRMSettingsEvents();
+      });
+      const mergeSource=document.getElementById("crm-source-merge");
+      if(mergeSource)mergeSource.onclick=()=>{
+        if(!isAdmin())return;const old=document.getElementById("crm-source-old").value,target=document.getElementById("crm-source-target").value;
+        if(!old||!target||old===target){toast("Escolha origens diferentes para unificar.");return;}
+        const affected=(state.crm.leads||[]).filter(l=>l.source===old);
+        if(!affected.length||!confirm(`Alterar a origem de ${affected.length} oportunidade(s) de "${old}" para "${target}"? Os relatorios serao atualizados.`))return;
+        affected.forEach(l=>{l.source=target;l.history=l.history||[];l.history.push({at:nowISO(),userId:currentUser()?.id||"",text:`Origem padronizada de "${old}" para "${target}".`});});
+        saveState();renderCRMSettingsModal();bindCRMSettingsEvents();toast("Origens unificadas.");
+      };
       const crmFunnelForm = document.getElementById("crm-funnel-form");
       if (crmFunnelForm) crmFunnelForm.onsubmit = event => {
         event.preventDefault();
@@ -5885,7 +5978,7 @@
   </script>
   <!-- Script classico para que o MVP tambem carregue ao abrir este HTML diretamente. -->
   <script src="./assets/saas-core.js?v=20260831-composition-quantity"></script>
-  <script src="./assets/saas-extension.js?v=20260831-proposal-conflict-recovery"></script>
+  <script src="./assets/saas-extension.js?v=20261201-crm-cadastro"></script>
   <script src="./assets/reports-v4.js?v=20260819-secure-report-share"></script>
   <script src="./assets/signatures-ui.js?v=20260914-signature-fields-v2"></script>
 </body>
